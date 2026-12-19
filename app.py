@@ -111,7 +111,12 @@ def interaction(i):
  d=request.get_json(force=True); c=db()
  lead=c.execute("SELECT * FROM leads WHERE id=?",(i,)).fetchone()
  if not lead: c.close(); return jsonify(error="Lead não encontrado"),404
- c.execute("INSERT INTO interactions(lead_id,date,channel,summary,outcome) VALUES(?,?,?,?,?)",(i,d.get("date",date.today().isoformat()),d.get("channel",lead["channel"]),d.get("summary",""),d.get("outcome","")))
+ contact_date=d.get("date",date.today().isoformat()); channel=d.get("channel",lead["channel"])
+ duplicate=c.execute("SELECT 1 FROM interactions WHERE lead_id=? AND date=? AND channel=? LIMIT 1",(i,contact_date,channel)).fetchone()
+ if duplicate:
+  c.close()
+  return jsonify(error="Já existe uma abordagem registrada para este lead neste canal e data. Consulte o histórico antes de tentar novamente."),409
+ c.execute("INSERT INTO interactions(lead_id,date,channel,summary,outcome) VALUES(?,?,?,?,?)",(i,contact_date,channel,d.get("summary",""),d.get("outcome","")))
  c.execute("UPDATE leads SET last_contact=?,next_followup=? WHERE id=?",(d.get("date",date.today().isoformat()),d.get("next_followup"),i))
  c.commit(); c.close(); return jsonify(ok=True),201
 @app.post("/api/settings")
