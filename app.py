@@ -80,6 +80,7 @@ def bootstrap():
  data["summary"]["payable"]=c.execute("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE kind='Despesa' AND status!='Pago'").fetchone()[0]
  data["summary"]["goal"]=float(data["settings"].get("monthly_goal",3500))
  data["summary"]["remaining"]=max(0,data["summary"]["goal"]-data["summary"]["income"])
+ data["summary"]["by_service"]=[dict(x) for x in c.execute("SELECT service,kind,SUM(amount) AS total FROM transactions WHERE substr(due_date,1,7)=? GROUP BY service,kind ORDER BY total DESC",(today[:7],)).fetchall()]
  c.close(); return jsonify(data)
 TABLES={"leads":{"name","channel","category","city","uf","stage","contact","next_followup","notes","last_contact","proposal_value"},"transactions":{"kind","description","service","amount","due_date","status"},"tasks":{"title","category","due_date","due_time","priority","done","details"},"events":{"title","date","time","place","notes"},"research":{"date","category","finding","action","status"}}
 @app.post("/api/<table>")
