@@ -32,8 +32,10 @@ def init():
  if date.today().weekday()==0: daily.append(("Lançamento / música nova da semana","Lançamento","18:30","Alta"))
  for title,cat,tim,prio in daily:
   c.execute("INSERT INTO tasks(title,category,due_date,due_time,priority,details) SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM tasks WHERE title=? AND due_date=?)",(title,cat,now,tim,prio,"Rotina diária gerada pelo PG Flow.",title,now))
- for title,cat,tim in [("Ofensiva remota de prospecção — Sul + SP","Comercial","10:00"),("Ofensiva de operador de áudio — seg/qua/sex","Áudio","11:00")]:
-  c.execute("INSERT INTO tasks(title,category,due_date,due_time,priority,details) SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM tasks WHERE title=? AND due_date=?)",(title,cat,now,tim,"Média","Frente comercial ativa informada pelo usuário.",title,now))
+ c.execute("INSERT INTO tasks(title,category,due_date,due_time,priority,details) SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM tasks WHERE title=? AND due_date=?)",("Ofensiva remota de prospecção — Sul + SP","Comercial",now,"10:00","Média","Frente comercial ativa informada pelo usuário.","Ofensiva remota de prospecção — Sul + SP",now))
+ if date.today().weekday() in (0,2,4):
+  title="Ofensiva de operador de áudio — seg/qua/sex"
+  c.execute("INSERT INTO tasks(title,category,due_date,due_time,priority,details) SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM tasks WHERE title=? AND due_date=?)",(title,"Áudio",now,"11:00","Média","Ofensiva de operador às segundas, quartas e sextas.",title,now))
  c.commit(); c.close()
 init()
 def auth(f):
