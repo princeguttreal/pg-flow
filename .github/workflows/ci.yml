@@ -33,6 +33,11 @@ jobs:
           assert payload['leads'][0]['name'] == 'Clínica Perfeita'
           assert client.post('/api/tasks', json={'title':'CI task'}).status_code == 201
           lead_id = payload['leads'][0]['id']
-          assert client.post(f'/api/leads/{lead_id}/interactions', json={'summary':'teste','next_followup':'2026-12-20'}).status_code == 201
+          interaction = {'summary':'teste','next_followup':'2026-12-20'}
+          assert client.post(f'/api/leads/{lead_id}/interactions', json=interaction).status_code == 201
+          assert client.post(f'/api/leads/{lead_id}/interactions', json=interaction).status_code == 409
+          assert client.post('/api/research', json={'category':'Tendência','finding':'Insight CI','action':'Criar conteúdo a partir do insight'}).status_code == 201
+          refreshed = client.get('/api/bootstrap').get_json()
+          assert any(t['title']=='Criar conteúdo a partir do insight' for t in refreshed['tasks'])
           print('PG Flow smoke test passed')
           PY
