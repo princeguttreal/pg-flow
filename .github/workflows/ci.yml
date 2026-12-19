@@ -14,6 +14,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m py_compile app.py
+      - run: node --check static/app.js
       - name: Smoke test
         run: |
           python - <<'PY'
@@ -28,7 +29,10 @@ jobs:
           assert client.get('/').status_code == 302
           response = client.post('/login', data={'username':'prince','password':'ci-password'})
           assert response.status_code == 302
-          assert client.get('/api/bootstrap').status_code == 200
+          payload = client.get('/api/bootstrap').get_json()
+          assert payload['leads'][0]['name'] == 'Clínica Perfeita'
           assert client.post('/api/tasks', json={'title':'CI task'}).status_code == 201
+          lead_id = payload['leads'][0]['id']
+          assert client.post(f'/api/leads/{lead_id}/interactions', json={'summary':'teste','next_followup':'2026-12-20'}).status_code == 201
           print('PG Flow smoke test passed')
           PY
