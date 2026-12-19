@@ -5,9 +5,8 @@ from flask import Flask, request, jsonify, session, redirect, render_template, a
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app=Flask(__name__)
-app.secret_key=os.environ.get("SECRET_KEY","")
+app.secret_key=os.environ.get("SECRET_KEY") or os.urandom(32)
 DB=os.environ.get("DATABASE_PATH","pgflow.db")
-if not app.secret_key: app.secret_key="dev-only-change-me"
 
 def db():
  c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
@@ -27,6 +26,14 @@ def init():
  c.execute("INSERT OR IGNORE INTO settings VALUES('instagram_goal','10000')")
  c.execute("INSERT OR IGNORE INTO settings VALUES('instagram_start','2026-12-19')")
  c.execute("INSERT OR IGNORE INTO leads(name,channel,category,city,uf,stage,contact,notes,next_followup) VALUES(?,?,?,?,?,?,?,?,?)",("Clínica Perfeita","WhatsApp","Clínica","Curitiba","PR","Aguardando resposta","","Lead informado pelo usuário; não abordar novamente antes do follow-up.","2026-12-19"))
+
+ now=date.today().isoformat()
+ daily=[("Publicar Reel 1 — Aprendendo Guarani","Conteúdo","12:30","Alta"),("Publicar Reel 2 — artístico / bastidores / rotina","Conteúdo","18:30","Alta"),("Publicar Reel 3 — autoral / PARTY / humor","Conteúdo","21:30","Alta"),("Prospecção diária — registrar novos leads no CRM","Comercial","09:30","Alta"),("Revisar respostas e follow-ups, sem duplicar abordagem","Comercial","16:30","Alta"),("Bloco de produção / entrega prioritária","Produção","17:30","Média")]
+ if date.today().weekday()==0: daily.append(("Lançamento / música nova da semana","Lançamento","18:30","Alta"))
+ for title,cat,tim,prio in daily:
+  c.execute("INSERT INTO tasks(title,category,due_date,due_time,priority,details) SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM tasks WHERE title=? AND due_date=?)",(title,cat,now,tim,prio,"Rotina diária gerada pelo PG Flow.",title,now))
+ for title,cat,tim in [("Ofensiva remota de prospecção — Sul + SP","Comercial","10:00"),("Ofensiva de operador de áudio — seg/qua/sex","Áudio","11:00")]:
+  c.execute("INSERT INTO tasks(title,category,due_date,due_time,priority,details) SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM tasks WHERE title=? AND due_date=?)",(title,cat,now,tim,"Média","Frente comercial ativa informada pelo usuário.",title,now))
  c.commit(); c.close()
 init()
 def auth(f):
