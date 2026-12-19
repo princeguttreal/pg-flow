@@ -6,6 +6,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 app=Flask(__name__)
 app.secret_key=os.environ.get("SECRET_KEY") or os.urandom(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")) or os.environ.get("FLASK_ENV")=="production")
 DB=os.environ.get("DATABASE_PATH","pgflow.db")
 
 def db():
