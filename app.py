@@ -7,7 +7,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 app=Flask(__name__)
 app.secret_key=os.environ.get("SECRET_KEY") or os.urandom(32)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")) or os.environ.get("FLASK_ENV")=="production")
-DB=os.environ.get("DATABASE_PATH","pgflow.db")
+DB=os.environ.get("DATABASE_PATH","/tmp/pgflow.db")
 
 def db():
  c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; return c
@@ -52,10 +52,13 @@ def login_page(): return render_template("login.html")
 @app.post("/login")
 def login():
  user=os.environ.get("PGFLOW_USER","prince")
- pw=os.environ.get("PGFLOW_PASSWORD_HASH")
- if not pw: return render_template("login.html",error="Configure PGFLOW_PASSWORD_HASH e SECRET_KEY nas variáveis de ambiente."),503
+ pw=os.environ.get("PGFLOW_PASSWORD")
+ pw_hash=os.environ.get("PGFLOW_PASSWORD_HASH")
+ if not pw and not pw_hash: return render_template("login.html",error="Configure PGFLOW_PASSWORD e SECRET_KEY nas variáveis de ambiente."),503
  data=request.form
- if data.get("username")==user and check_password_hash(pw,data.get("password","")):
+ password=data.get("password","")
+ valid=(password==pw) if pw else check_password_hash(pw_hash,password)
+ if data.get("username")==user and valid:
   session["ok"]=True; session.permanent=True; return redirect("/")
  return render_template("login.html",error="Usuário ou senha inválidos."),401
 @app.post("/logout")
