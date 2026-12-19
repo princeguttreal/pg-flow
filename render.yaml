@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: pg-flow
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 2 --threads 4 --timeout 60
+    healthCheckPath: /health
+    disk:
+      name: pg-flow-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PGFLOW_USER
+        value: prince
+      - key: PGFLOW_PASSWORD_HASH
+        sync: false
+      - key: DATABASE_PATH
+        value: /var/data/pgflow.db
