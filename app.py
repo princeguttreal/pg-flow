@@ -89,7 +89,10 @@ def create(table):
  if table not in TABLES: abort(404)
  d=request.get_json(force=True); fields=[k for k in d if k in TABLES[table]]
  if not fields: return jsonify(error="Nenhum campo válido"),400
- c=db(); cur=c.execute("INSERT INTO "+table+" ("+",".join(fields)+") VALUES ("+",".join("?" for _ in fields)+")",[d[k] for k in fields]); c.commit(); row=dict(c.execute("SELECT * FROM "+table+" WHERE id=?",(cur.lastrowid,)).fetchone()); c.close(); return jsonify(row),201
+ c=db(); cur=c.execute("INSERT INTO "+table+" ("+",".join(fields)+") VALUES ("+",".join("?" for _ in fields)+")",[d[k] for k in fields])
+ if table=="research" and d.get("action"):
+  c.execute("INSERT INTO tasks(title,category,due_date,priority,details) VALUES(?,?,?,?,?)",(d["action"],"Inteligência",d.get("date") or date.today().isoformat(),"Alta","Tarefa gerada automaticamente a partir da curadoria diária."))
+ c.commit(); row=dict(c.execute("SELECT * FROM "+table+" WHERE id=?",(cur.lastrowid,)).fetchone()); c.close(); return jsonify(row),201
 @app.patch("/api/<table>/<int:i>")
 @auth
 def update(table,i):
