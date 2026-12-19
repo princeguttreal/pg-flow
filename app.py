@@ -22,6 +22,8 @@ def init():
  CREATE TABLE IF NOT EXISTS research(id INTEGER PRIMARY KEY, date TEXT, category TEXT, finding TEXT, action TEXT, status TEXT DEFAULT 'Virou tarefa');
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
  """)
+ cols={r[1] for r in c.execute("PRAGMA table_info(leads)")}
+ if "proposal_value" not in cols: c.execute("ALTER TABLE leads ADD COLUMN proposal_value REAL")
  c.execute("INSERT OR IGNORE INTO settings VALUES('monthly_goal','3500')")
  c.execute("INSERT OR IGNORE INTO settings VALUES('travel_goal','0')")
  c.execute("INSERT OR IGNORE INTO settings VALUES('instagram_goal','10000')")
@@ -79,7 +81,7 @@ def bootstrap():
  data["summary"]["goal"]=float(data["settings"].get("monthly_goal",3500))
  data["summary"]["remaining"]=max(0,data["summary"]["goal"]-data["summary"]["income"])
  c.close(); return jsonify(data)
-TABLES={"leads":{"name","channel","category","city","uf","stage","contact","next_followup","notes","last_contact"},"transactions":{"kind","description","service","amount","due_date","status"},"tasks":{"title","category","due_date","due_time","priority","done","details"},"events":{"title","date","time","place","notes"},"research":{"date","category","finding","action","status"}}
+TABLES={"leads":{"name","channel","category","city","uf","stage","contact","next_followup","notes","last_contact","proposal_value"},"transactions":{"kind","description","service","amount","due_date","status"},"tasks":{"title","category","due_date","due_time","priority","done","details"},"events":{"title","date","time","place","notes"},"research":{"date","category","finding","action","status"}}
 @app.post("/api/<table>")
 @auth
 def create(table):
