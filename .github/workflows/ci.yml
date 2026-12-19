@@ -1,0 +1,34 @@
+name: PG Flow CI
+on:
+  push:
+    branches: [main, fix/pgflow-source-and-response-headers]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m py_compile app.py
+      - name: Smoke test
+        run: |
+          python - <<'PY'
+          import os, tempfile
+          from werkzeug.security import generate_password_hash
+          os.environ['DATABASE_PATH'] = tempfile.mktemp(suffix='.db')
+          os.environ['SECRET_KEY'] = 'ci-secret'
+          os.environ['PGFLOW_PASSWORD_HASH'] = generate_password_hash('ci-password')
+          import app
+          client = app.app.test_client()
+          assert client.get('/health').status_code == 200
+          assert client.get('/').status_code == 302
+          response = client.post('/login', data={'username':'prince','password':'ci-password'})
+          assert response.status_code == 302
+          assert client.get('/api/bootstrap').status_code == 200
+          assert client.post('/api/tasks', json={'title':'CI task'}).status_code == 201
+          print('PG Flow smoke test passed')
+          PY
