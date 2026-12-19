@@ -2,29 +2,34 @@
 
 Painel interno mobile-first para operação artística, comercial, áudio, digital e financeira.
 
+## Deploy gratuito no Render
+O Blueprint `render.yaml` cria um Web Service no plano **Free**, sem disco persistente e sem banco gerenciado. Ele usa SQLite em `/tmp/pgflow.db` e um único worker.
+
+**Limitação importante:** o filesystem do Render Free é efêmero. Arquivos e o banco SQLite podem ser apagados em reinicializações, novos deploys ou reciclagem da instância. Não use esta modalidade como armazenamento definitivo nem como único registro financeiro/CRM. Para persistência, migre para PostgreSQL (ou outro banco gerenciado) e contrate o recurso compatível somente quando aprovado.
+
+## Configuração de acesso
+No painel Render, em **Environment**, configure:
+- `SECRET_KEY`: segredo forte aleatório (pode usar Generate).
+- `PGFLOW_USER`: `prince` (ou o identificador desejado).
+- `PGFLOW_PASSWORD`: senha provisória para primeiro acesso. Digite um segredo forte temporário diretamente no campo Secret do Render; não o envie no chat. O app também aceita `PGFLOW_PASSWORD_HASH` para instalações antigas, mas prefira `PGFLOW_PASSWORD`.
+
+Para definir a senha pessoal definitiva: entre com a senha temporária, depois altere o valor de `PGFLOW_PASSWORD` no painel Render para a senha escolhida por Prince' e salve. Reinicie/redeploy o serviço. A senha fica como variável secreta no Render, não no GitHub. Faça isso em sessão privada e não reutilize a senha temporária.
+
 ## Rodar localmente
 ```bash
-python -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
-export PGFLOW_USER=prince
-export PGFLOW_PASSWORD_HASH="$(python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('troque-esta-senha'))")"
 export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+export PGFLOW_USER=prince
+export PGFLOW_PASSWORD='defina-uma-senha-local'
 python app.py
 ```
-Abra http://127.0.0.1:8000. Use senha forte e exclusiva.
-
-## Deploy
-`render.yaml` descreve um serviço web Render com disco persistente para SQLite e health check em `/health`. Para publicar, conecte este repositório/branch ao Render como Blueprint e informe `PGFLOW_PASSWORD_HASH` no painel. O Render gera `SECRET_KEY` automaticamente.
-
-**Importante:** não há credenciais de hospedagem conectadas nesta sessão; o manifesto prepara o deploy, mas não cria nem valida um endereço público. Não considere produção até testar health check público e login.
 
 ## Segurança e integrações
-- Login por sessão Flask; configure `SECRET_KEY` e `PGFLOW_PASSWORD_HASH` apenas como variáveis de ambiente.
-- Nunca armazene tokens no navegador, no código ou no Git.
+- Sessões HTTP-only e SameSite=Lax; cookie Secure em produção.
+- Nunca coloque chaves/tokens de Meta, WhatsApp ou OpenAI no código ou no frontend.
 - Meta/Instagram Graph API, WhatsApp Cloud API e OpenAI exigem credenciais, permissões, OAuth/webhooks e configuração no servidor.
-- O painel oferece CRUD para leads, histórico de interações, tarefas, eventos, pesquisas, transações e metas. Publicação e envio automático de mensagens não estão ativos sem APIs aprovadas.
-- SQLite usa disco persistente no manifesto Render. Para múltiplas instâncias/escala, migrar para PostgreSQL.
+- O painel oferece CRUD para leads, histórico de contatos, transações, tarefas, agenda e curadoria. Envio automático e publicação não estão ativos sem APIs aprovadas.
+- Para persistência real e escala, migrar SQLite para PostgreSQL e manter backups.
 
 ## Rotinas iniciais
 Tarefas diárias para os três horários de Reels, prospecção, follow-up e produção. Às segundas, tarefa de lançamento musical. Clínica Perfeita / Curitiba é carregada como lead aguardando resposta; confira histórico antes de nova abordagem.
