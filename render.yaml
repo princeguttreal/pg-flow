@@ -12,6 +12,6 @@ services:
       - key: PGFLOW_USER
         value: prince
       - key: PGFLOW_PASSWORD
-        sync: false
+        generateValue: true
       - key: DATABASE_PATH
         value: /tmp/pgflow.db
